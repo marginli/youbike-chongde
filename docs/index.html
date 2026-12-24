@@ -94,7 +94,7 @@ a{color:var(--s1)}
 
 <section class="card">
   <h2>可借車數的走勢</h2>
-  <p class="lead">線越高，站上能借的車越多。降到 0 就是「空站」：站上沒有車可借。</p>
+  <p class="lead">線越高，站上能借的車越多。降到 0 就是「空站」：站上沒有車可借。「可借車數」是一般車和電輔車（YouBike 2.0E）的合計。滿站（沒位可還）在這張圖上不好看出來，請看下面的「空站與滿站」。</p>
   <div class="controls" id="rangeBtns">
     <button data-h="6">最近 6 小時</button><button data-h="24" class="on">最近 24 小時</button><button data-h="168">最近 7 天</button><button data-h="0">全部</button>
   </div>
@@ -106,7 +106,7 @@ a{color:var(--s1)}
   <h2>總數</h2>
   <p class="lead">從 2026-12-24 09:00 開始記錄到現在的累計數字。借出和還入是用前後車數相減推算的，同一分鐘一借一還會互相抵銷，所以真實數字只會更多（見頁尾「怎麼算的」）。「疑似調度」是營運單位用貨車補車或把車載走；載走的車不算借出，補來的車不算還入。</p>
   <div class="scroll" style="max-height:none"><table id="totals"></table></div>
-  <p class="note">「有資料的天數」比記錄天數少，是因為電腦或網路中斷時沒有讀到資料，那段時間不算。</p>
+  <p class="note">「有資料的時間」把所有有讀到資料的分鐘加起來，再換算成天（例如某天斷線 2 小時，那天只算 0.9 天）。電腦或網路中斷的時間不算。「平均每天借出＋還入」就是除以這個天數。「空站時間占比」「滿站時間占比」的分母也是有資料的時間，不是整段記錄期間。</p>
 </section>
 
 <section class="card small">
@@ -135,7 +135,7 @@ a{color:var(--s1)}
 
 <section class="card small">
   <h2>疑似調度</h2>
-  <p class="lead">一分鐘內車數突然增加或減少 <span class="thr">4</span> 台以上，多半是貨車補車或載走，不是一般人借還。下圖是疑似調度在一天中各小時發生的次數，下表是每一次疑似調度。</p>
+  <p class="lead">一分鐘內車數突然增加或減少 <span class="thr">4</span> 台以上，多半是貨車補車或載走，不是一般人借還；但幾個人同時借還，也可能被誤算進來。下圖是疑似調度在一天中各小時發生的次數，下表是每一次疑似調度。</p>
   <div class="legend" id="dispLegend"></div>
   <div class="chartbox"><canvas id="dispChart"></canvas></div>
   <div class="scroll" style="margin-top:12px"><table id="dispTable"></table></div>
@@ -150,7 +150,7 @@ a{color:var(--s1)}
 
 <section class="card">
   <h2>逐筆變化紀錄</h2>
-  <p class="lead">每次可借車數有變動就是一列，最新的在最上面。大部分列來自研究室電腦的紀錄，每 10 分鐘補上一次。標「即時」的列是你打開這頁之後、還沒補上的變化，由你的瀏覽器自己讀到；兩種列的算法一樣，準確度也一樣。</p>
+  <p class="lead">每次可借車數有變動就是一列，最新的在最上面。大部分列來自記錄電腦，每 10 分鐘補上一次。標「即時」的列是你打開這頁之後、還沒補上的變化，由你的瀏覽器自己讀到；兩種列的算法一樣，準確度也一樣。只有空位變、可借車數沒變（例如車位故障停用）時，不會出現一列。「跨資料缺口」是指前後兩筆讀數之間有超過 10 分鐘沒有資料，中間怎麼變化不清楚，所以不算借出或還入。</p>
   <div class="controls">
     <select id="evStation"><option value="">全部站</option></select>
     <select id="evKind"><option value="">全部種類</option><option value="borrow">借出</option><option value="return">還入</option><option value="dispatch">疑似調度</option><option value="gap">跨資料缺口</option></select>
@@ -166,7 +166,7 @@ a{color:var(--s1)}
     <dt>資料從哪裡來</dt>
     <dd>YouBike 官方公開的站點資料（<a href="https://apis.youbike.com.tw/json/station-yb2.json">apis.youbike.com.tw</a>）。這份資料只有「每站現在有幾台車、幾個空位」，沒有每一筆借還紀錄。官方大約每分鐘更新一次。</dd>
     <dt>怎麼記錄</dt>
-    <dd>一台放在研究室的電腦每 30 秒讀一次官方資料，記下這三站的數字。每 10 分鐘把整理好的結果放上這個網頁。最上面「現在各站的車」則由你的瀏覽器每分鐘直接讀官方資料。</dd>
+    <dd>我們用一台專門記錄的電腦，每 30 秒讀一次官方資料，記下這三站的數字。每 10 分鐘把整理好的結果放上這個網頁。最上面「現在各站的車」則由你的瀏覽器每分鐘直接讀官方資料。</dd>
     <dt>借出與還入怎麼推算</dt>
     <dd>比較同一站前後兩次讀數：可借車數少了 2 台，就記成借出 2 台；多了 1 台，就記成還入 1 台。</dd>
     <dt>為什麼會少算</dt>
@@ -176,9 +176,9 @@ a{color:var(--s1)}
     <dt>資料缺口</dt>
     <dd>如果兩次讀數相隔超過 <span id="gapMin">10</span> 分鐘（例如網路斷線），中間發生什麼無法得知。前後兩筆中間隔著缺口的變動，標成「跨資料缺口」，不算進統計；缺口時間也不算進空站、滿站的比例。</dd>
     <dt>電腦關機或記錄結束時</dt>
-    <dd>如果研究室電腦停了，最上面「現在各站的車」照樣每分鐘更新，但其他圖表會停在最後一次更新。頁首會顯示「統計已超過 30 分鐘沒更新」。2027-01-24 09:00 記錄結束後，統計停在那一刻，最上面三張卡片仍會顯示當下車數。</dd>
+    <dd>如果記錄電腦停了，最上面「現在各站的車」照樣每分鐘更新，但其他圖表會停在最後一次更新。頁首會顯示「統計已超過 30 分鐘沒更新」。2027-01-24 09:00 記錄結束後，統計停在那一刻，最上面三張卡片仍會顯示當下車數。</dd>
     <dt>每小時平均怎麼算</dt>
-    <dd>把某一小時在所有上班日（或假日）的借出台數加總，再除以有資料的天數。某天某小時如果有資料的時間不到 30 分鐘，那一天的那一小時就不放進平均（不是當成 0）。</dd>
+    <dd>以「上班日 8 點到 9 點」為例：把每個上班日 8 點到 9 點的借出台數加總，再除以「8 點到 9 點有資料的上班日天數」。某天的 8 點到 9 點如果有資料的時間不到 30 分鐘，那一天就不放進這一格的加總和天數（不是當成 0）。這裡的天數是每一小時各自計算的，和「總數」表的「有資料的時間」不同。</dd>
   </dl>
   <p class="note">原始讀數可下載（CSV，每天一個檔，Excel 可直接開）：<span id="dl"></span></p>
   <p class="note">網頁統計更新時間：<span id="gen">（載入中）</span>。程式：<a href="https://github.com/marginli/youbike-chongde">github.com/marginli/youbike-chongde</a></p>
@@ -296,7 +296,7 @@ function renderTotals(){
       <td class="k-borrow">${t.borrow}</td><td class="k-return">${t.return}</td>
       <td>${days >= 0.5 ? ((t.borrow + t.return)/days).toFixed(1) : "—"}</td>
       <td>${t.n_dispatch}</td><td>${s.empty_pct ?? "—"}%</td><td>${s.full_pct ?? "—"}%</td></tr>`;}).join("");
-  document.getElementById("totals").innerHTML = `<tr><th class="l">站</th><th>總車位</th><th>有資料的天數</th><th>借出（台）</th><th>還入（台）</th><th>平均每天借出＋還入（台）</th><th>疑似調度（次）</th><th>空站時間占比</th><th>滿站時間占比</th></tr>${rows}`;
+  document.getElementById("totals").innerHTML = `<tr><th class="l">站</th><th>總車位</th><th>有資料的時間（天）</th><th>借出（台）</th><th>還入（台）</th><th>平均每天借出＋還入（台）</th><th>疑似調度（次）</th><th>空站時間占比</th><th>滿站時間占比</th></tr>${rows}`;
 }
 
 /* ---------- 每小時 ---------- */
