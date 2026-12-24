@@ -1,0 +1,4 @@
+data/raw/
+__pycache__/
+STATE.md
+STATE.md.lock

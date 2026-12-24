@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>台中 YouBike 崇德路三站借還紀錄</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+:root{
+  color-scheme: light;
+  --surface-0:#f6f6f4; --surface-1:#ffffff; --border:#e2e2de; --grid:#ececec;
+  --text-primary:#191919; --text-secondary:#666666;
+  --s1:#257de0; --s2:#f47230; --s3:#00b894;
+  --ret:#257de0; --bor:#ec4647; --empty:#f47230; --full:#6a4ce2;
+  --seq0:#f3f7fc; --seq1:#cce3fd; --seq2:#9dc8f7; --seq3:#6aabf1; --seq4:#338ced; --seq5:#2370cd; --seq6:#1757ac; --seq7:#0e3d7e;
+  --crit:#dc3c3d; --good:#0aac23;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    color-scheme: dark;
+    --surface-0:#111111; --surface-1:#191919; --border:#333333; --grid:#2a2a2a;
+    --text-primary:#efefef; --text-secondary:#9c9c9c;
+    --s1:#338ced; --s2:#e76624; --s3:#00a888;
+    --ret:#338ced; --bor:#eb6263; --empty:#e76624; --full:#9887ef;
+    --seq0:#1e2228; --seq1:#0e3d7e; --seq2:#0f4a96; --seq3:#1757ac; --seq4:#2370cd; --seq5:#338ced; --seq6:#6aabf1; --seq7:#b6d5f8;
+  }
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--surface-0);color:var(--text-primary);font-family:system-ui,-apple-system,"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;line-height:1.6}
+main{max-width:1180px;margin:0 auto;padding:20px 16px 60px}
+h1{font-size:1.6rem;margin:.2em 0}
+h2{font-size:1.2rem;margin:0 0 .4em}
+.sub{color:var(--text-secondary);margin:0 0 1em}
+section.card{background:var(--surface-1);border:1px solid var(--border);border-radius:10px;padding:18px;margin:16px 0}
+.lead{color:var(--text-secondary);margin:.2em 0 1em;font-size:.95rem}
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px}
+.station{border:1px solid var(--border);border-radius:10px;padding:14px;border-top:5px solid var(--c)}
+.station .nm{font-weight:600}
+.station .big{font-size:2.4rem;font-weight:700;line-height:1.1}
+.station .unit{font-size:1rem;font-weight:400;color:var(--text-secondary)}
+.station .row{display:flex;gap:18px;flex-wrap:wrap;color:var(--text-secondary);font-size:.92rem}
+.bar{height:10px;border-radius:5px;background:var(--grid);overflow:hidden;margin:8px 0}
+.bar>i{display:block;height:100%;background:var(--c);border-radius:5px}
+.tag{display:inline-block;padding:0 8px;border-radius:10px;font-size:.8rem;border:1px solid var(--border);color:var(--text-secondary)}
+.tag.warn{border-color:var(--crit);color:var(--crit)}
+.controls{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:0 0 10px}
+.controls button,.controls select{font:inherit;font-size:.9rem;padding:4px 12px;border-radius:16px;border:1px solid var(--border);background:var(--surface-1);color:var(--text-primary);cursor:pointer}
+.controls button.on{background:var(--text-primary);color:var(--surface-1);border-color:var(--text-primary)}
+.chartbox{position:relative;height:320px}
+.small .chartbox{height:220px}
+.panel h3{font-size:1rem;margin:.2em 0}
+table{border-collapse:collapse;width:100%;font-size:.9rem}
+th,td{padding:5px 8px;border-bottom:1px solid var(--grid);text-align:right;white-space:nowrap}
+th:first-child,td:first-child,td.l,th.l{text-align:left}
+th{color:var(--text-secondary);font-weight:600;position:sticky;top:0;background:var(--surface-1)}
+.scroll{max-height:460px;overflow:auto}
+.heat td{width:3.6%;text-align:center;font-size:.72rem;padding:4px 0;border:1px solid var(--surface-1)}
+.heat th{font-size:.75rem;padding:2px}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:.88rem;color:var(--text-secondary);margin:4px 0 8px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-bottom:10px}
+.tile{border:1px solid var(--border);border-radius:8px;padding:10px}
+.tile .v{font-size:1.5rem;font-weight:700}
+.tile .k{font-size:.85rem;color:var(--text-secondary)}
+.k-borrow{color:var(--bor)} .k-return{color:var(--ret)}
+.note{font-size:.88rem;color:var(--text-secondary)}
+dl dt{font-weight:600;margin-top:.6em} dl dd{margin:0 0 0 1em}
+.live-dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--good);margin-right:6px}
+.live-dot.bad{background:var(--crit)}
+a{color:var(--s1)}
+</style>
+</head>
+<body>
+<main>
+<h1>台中 YouBike 崇德路三站借還紀錄</h1>
+<p class="sub">記錄期間：2026-12-24 09:00 到 2027-01-24 09:00（一個月）。地點：台中市北屯區崇德路一段到二段。</p>
+
+<section class="card" id="live">
+  <h2><span class="live-dot" id="liveDot"></span>現在各站的車</h2>
+  <p class="lead">這一區由你的瀏覽器每分鐘向 YouBike 官方網站讀取一次，不用重新整理頁面。<span id="liveStatus"></span></p>
+  <div class="grid3" id="liveCards"></div>
+</section>
+
+<section class="card">
+  <h2>可借車數的走勢</h2>
+  <p class="lead">線越高，站上能借的車越多。降到 0 就是「空站」：站上沒有車可借。</p>
+  <div class="controls" id="rangeBtns">
+    <button data-h="6">最近 6 小時</button><button data-h="24" class="on">最近 24 小時</button><button data-h="168">最近 7 天</button><button data-h="0">全部</button>
+  </div>
+  <div class="legend" id="trendLegend"></div>
+  <div class="chartbox"><canvas id="trend"></canvas></div>
+</section>
+
+<section class="card">
+  <h2>總數</h2>
+  <p class="lead">從開始記錄到現在，每站推算出來的借出台數、還入台數與調度次數。「調度」是營運單位用貨車補車或把車載走（判斷方法見頁尾「怎麼算的」）。</p>
+  <div class="scroll" style="max-height:none"><table id="totals"></table></div>
+</section>
+
+<section class="card small">
+  <h2>每小時平均借出與還入</h2>
+  <p class="lead">一天 24 小時，每小時平均有幾台車借出（往下的紅色長條）、幾台車還入（往上的藍色長條）。上班日和假日分開看。</p>
+  <div class="controls" id="dayBtns"><button data-k="workday" class="on">上班日（週一到週五）</button><button data-k="holiday">假日（週六、週日、元旦）</button></div>
+  <div class="legend"><span><i style="background:var(--ret)"></i>還入（台／小時）</span><span><i style="background:var(--bor)"></i>借出（台／小時）</span></div>
+  <div class="grid3" id="hourlyPanels"></div>
+</section>
+
+<section class="card">
+  <h2>星期 × 小時熱力圖</h2>
+  <p class="lead">每一格是「那個星期幾的那個小時」平均有幾台車進出（借出＋還入）。顏色越深，進出越多。空白格是還沒有資料。</p>
+  <div class="controls" id="heatBtns"></div>
+  <div style="overflow-x:auto"><table class="heat" id="heat"></table></div>
+  <div class="legend" id="heatLegend"></div>
+</section>
+
+<section class="card small">
+  <h2>空站與滿站</h2>
+  <p class="lead">「空站」：站上沒有車可借。「滿站」：站上沒有空位可還。下面先看整段期間的比例，再看一天裡哪幾個小時最常發生。</p>
+  <div class="tiles" id="emptyTiles"></div>
+  <div class="legend"><span><i style="background:var(--empty)"></i>空站（沒車可借）</span><span><i style="background:var(--full)"></i>滿站（沒位可還）</span></div>
+  <div class="grid3" id="emptyPanels"></div>
+</section>
+
+<section class="card small">
+  <h2>調度事件</h2>
+  <p class="lead">一分鐘內車數突然增加或減少 <span class="thr"></span> 台以上，多半是貨車補車或載走，不是一般人借還。下圖是調度在一天中各小時發生的次數，下表是每一次調度。</p>
+  <div class="legend" id="dispLegend"></div>
+  <div class="chartbox"><canvas id="dispChart"></canvas></div>
+  <div class="scroll" style="margin-top:12px"><table id="dispTable"></table></div>
+</section>
+
+<section class="card">
+  <h2>每日紀錄</h2>
+  <p class="lead">每站每天推算的借出、還入台數與調度。</p>
+  <div class="controls" id="dailyBtns"></div>
+  <div class="scroll"><table id="daily"></table></div>
+</section>
+
+<section class="card">
+  <h2>逐筆變化紀錄</h2>
+  <p class="lead">每次可借車數有變動就是一列，最新的在最上面。標「即時」的列是你打開這頁之後，由瀏覽器自己讀到的變化。</p>
+  <div class="controls">
+    <select id="evStation"><option value="">全部站</option></select>
+    <select id="evKind"><option value="">全部種類</option><option value="borrow">借出</option><option value="return">還入</option><option value="dispatch">疑似調度</option><option value="gap">跨資料缺口</option></select>
+    <span class="note" id="evCount"></span>
+  </div>
+  <div class="scroll"><table id="events"></table></div>
+  <div class="controls" style="margin-top:8px"><button id="evMore">顯示更多</button></div>
+</section>
+
+<section class="card">
+  <h2>怎麼算的、有什麼限制</h2>
+  <dl>
+    <dt>資料從哪裡來</dt>
+    <dd>YouBike 官方公開的站點資料（<a href="https://apis.youbike.com.tw/json/station-yb2.json">apis.youbike.com.tw</a>）。這份資料只有「每站現在有幾台車、幾個空位」，沒有每一筆借還紀錄。官方大約每分鐘更新一次。</dd>
+    <dt>怎麼記錄</dt>
+    <dd>一台放在研究室的電腦每 30 秒讀一次官方資料，記下這三站的數字。每 10 分鐘把整理好的結果放上這個網頁。最上面「現在各站的車」則由你的瀏覽器每分鐘直接讀官方資料。</dd>
+    <dt>借出與還入怎麼推算</dt>
+    <dd>比較同一站前後兩次讀數：可借車數少了 2 台，就記成借出 2 台；多了 1 台，就記成還入 1 台。</dd>
+    <dt>為什麼會少算</dt>
+    <dd>如果同一分鐘裡有人借走 1 台、又有人還入 1 台，前後車數一樣，就看不出來。所以這裡的借出和還入數字是「最少有這麼多」，越熱門的時段少算越多。</dd>
+    <dt>調度怎麼判斷</dt>
+    <dd>如果前後兩次讀數之間（約 1 分鐘）車數變動達 <span class="thr"></span> 台以上，就記成「疑似調度」。調度不算進借出和還入的統計。這個門檻是推測，少數幾個人同時借還也可能被誤判。</dd>
+    <dt>資料缺口</dt>
+    <dd>如果兩次讀數相隔超過 <span id="gapMin"></span> 分鐘（例如網路斷線），中間發生什麼無法得知。跨過缺口的變動標成「跨資料缺口」，不算進統計；缺口時間也不算進空站、滿站的比例。</dd>
+    <dt>每小時平均怎麼算</dt>
+    <dd>把某一小時在所有上班日（或假日）的借出台數加總，再除以有資料的天數。某天某小時如果有資料的時間不到 30 分鐘，那一小時就不算。</dd>
+  </dl>
+  <p class="note">原始讀數可下載（CSV，每天一個檔，Excel 可直接開）：<span id="dl"></span></p>
+  <p class="note">網頁統計更新時間：<span id="gen"></span>。程式：<a href="https://github.com/marginli/youbike-chongde">github.com/marginli/youbike-chongde</a></p>
+</section>
+</main>
+
+<script>
+const API = "https://apis.youbike.com.tw/json/station-yb2.json";
+const ST = [
+  {no:"500608143", short:"崇德青島路口", c:"--s1"},
+  {no:"500608142", short:"崇德公園", c:"--s2"},
+  {no:"500608144", short:"崇德北平路口", c:"--s3"},
+];
+const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const KIND = {borrow:"借出", return:"還入", dispatch:"疑似調度", gap:"跨資料缺口"};
+const WD = "一二三四五六日";
+let SUM = null, EV = [], LIVE_EV = [], LIVE = {}, trendChart = null, trendHours = 24, dayKind = "workday", heatSt = ST[0].no, dailySt = ST[0].no, evShown = 150;
+const liveSeries = {};
+const sname = no => (ST.find(s => s.no === no) || {}).short || no;
+const toMs = s => new Date(s.replace(" ", "T") + (s.length === 16 ? ":00" : "") + "+08:00").getTime();
+const fmt = ms => { const d = new Date(ms + 8*3600e3); return d.toISOString().slice(5,16).replace("T"," "); };
+
+Chart.defaults.font.family = getComputedStyle(document.body).fontFamily;
+function baseOpts(){
+  Chart.defaults.color = css("--text-secondary");
+  return {responsive:true, maintainAspectRatio:false, animation:false,
+    plugins:{legend:{display:false}},
+    scales:{x:{grid:{color:css("--grid")}}, y:{grid:{color:css("--grid")}, beginAtZero:true}}};
+}
+
+/* ---------- 即時 ---------- */
+async function pollLive(){
+  try{
+    const r = await fetch(API, {cache:"no-store"});
+    const d = await r.json();
+    const now = Date.now();
+    for (const s of ST){
+      const x = d.find(o => o.station_no === s.no);
+      if (!x) continue;
+      const prev = LIVE[s.no];
+      const t = x.time || x.updated_at;
+      if (prev && prev.time !== t && prev.available_spaces !== x.available_spaces){
+        const dd = x.available_spaces - prev.available_spaces;
+        const thr = SUM ? SUM.dispatch_threshold : 4;
+        LIVE_EV.push({t:t.slice(0,16), prev:(prev.time||"").slice(0,16), s:s.no, from:prev.available_spaces, to:x.available_spaces, d:dd,
+          k: Math.abs(dd) >= thr ? "dispatch" : (dd > 0 ? "return" : "borrow"), live:true});
+      }
+      LIVE[s.no] = x;
+      (liveSeries[s.no] ||= []).push({x: toMs(t.slice(0,16)), y: x.available_spaces});
+    }
+    document.getElementById("liveDot").className = "live-dot";
+    document.getElementById("liveStatus").textContent = " 最後讀取：" + new Date(now).toLocaleTimeString("zh-TW", {hour12:false}) + "。";
+    renderLive(); renderEvents(); renderTrend();
+  }catch(e){
+    document.getElementById("liveDot").className = "live-dot bad";
+    document.getElementById("liveStatus").textContent = " 這次讀取失敗，一分鐘後再試。";
+  }
+}
+function renderLive(){
+  const box = document.getElementById("liveCards"); box.innerHTML = "";
+  for (const s of ST){
+    const x = LIVE[s.no]; if (!x) continue;
+    const cap = x.parking_spaces, b = x.available_spaces, f = x.empty_spaces, e = (x.available_spaces_detail||{}).eyb || 0;
+    const warn = b === 0 ? '<span class="tag warn">空站：沒車可借</span>' : (f === 0 ? '<span class="tag warn">滿站：沒位可還</span>' : "");
+    const mine = LIVE_EV.filter(v => v.s === s.no);
+    box.insertAdjacentHTML("beforeend", `<div class="station" style="--c:var(${s.c})">
+      <div class="nm">${x.name_tw} ${warn}</div>
+      <div class="note">${x.address_tw}</div>
+      <div class="big">${b}<span class="unit"> 台可借</span></div>
+      <div class="bar" title="可借 ${b} / 總車位 ${cap}"><i style="width:${cap?100*b/cap:0}%"></i></div>
+      <div class="row"><span>可還空位 ${f}</span><span>總車位 ${cap}</span>${e?`<span>電輔車 ${e} 台</span>`:""}${x.forbidden_spaces?`<span>停用車位 ${x.forbidden_spaces}</span>`:""}</div>
+      <div class="row"><span>官方資料時間 ${(x.time||"").slice(11,16)}</span><span>本頁開啟後變動 ${mine.length} 次</span></div>
+    </div>`);
+  }
+}
+
+/* ---------- 走勢 ---------- */
+function renderTrend(){
+  if (!SUM) return;
+  const now = Date.now(), lo = trendHours ? now - trendHours*3600e3 : 0;
+  const ds = ST.map(s => {
+    const st = SUM.stations.find(o => o.no === s.no) || {series:[]};
+    let pts = (st.series||[]).map(([t,v]) => ({x:toMs(t), y:v}));
+    const lastHist = pts.length ? pts[pts.length-1].x : 0;
+    pts = pts.concat((liveSeries[s.no]||[]).filter(p => p.x > lastHist));
+    pts = pts.filter(p => p.x >= lo);
+    return {label:s.short, data:pts, stepped:"before", borderColor:css(s.c), backgroundColor:css(s.c), borderWidth:2, pointRadius:0, pointHitRadius:6};
+  });
+  if (!trendChart){
+    const o = baseOpts();
+    o.parsing = false; o.interaction = {mode:"x", intersect:false};
+    o.scales.x = {type:"linear", grid:{color:css("--grid")}, ticks:{callback:v => fmt(v), maxTicksLimit:8}};
+    o.scales.y.title = {display:true, text:"可借車數（台）"};
+    o.plugins.tooltip = {callbacks:{title:it => fmt(it[0].parsed.x), label:it => `${it.dataset.label}：${it.parsed.y} 台`}};
+    trendChart = new Chart(document.getElementById("trend"), {type:"line", data:{datasets:ds}, options:o});
+  } else { trendChart.data.datasets = ds; trendChart.update(); }
+  document.getElementById("trendLegend").innerHTML = ST.map(s => {
+    const st = SUM.stations.find(o => o.no === s.no) || {};
+    return `<span><i style="background:var(${s.c})"></i>${s.short}（總車位 ${st.cap ?? "?"}）</span>`;}).join("");
+}
+document.getElementById("rangeBtns").onclick = e => {
+  if (!e.target.dataset.h) return;
+  trendHours = +e.target.dataset.h;
+  [...e.currentTarget.children].forEach(b => b.classList.toggle("on", b === e.target));
+  renderTrend();
+};
+
+/* ---------- 總數 ---------- */
+function renderTotals(){
+  const rows = SUM.stations.map(s => {
+    const t = s.totals || {borrow:0, return:0, n_dispatch:0};
+    const days = (s.covered_minutes||0) / 1440;
+    return `<tr><td class="l"><i style="display:inline-block;width:10px;height:10px;border-radius:2px;background:var(${ST.find(x=>x.no===s.no).c});margin-right:6px"></i>${s.name}</td>
+      <td>${s.cap ?? ""}</td><td>${days.toFixed(1)}</td>
+      <td class="k-borrow">${t.borrow}</td><td class="k-return">${t.return}</td>
+      <td>${days >= 0.5 ? ((t.borrow + t.return)/days).toFixed(1) : "—"}</td>
+      <td>${t.n_dispatch}</td><td>${s.empty_pct ?? "—"}%</td><td>${s.full_pct ?? "—"}%</td></tr>`;}).join("");
+  document.getElementById("totals").innerHTML = `<tr><th class="l">站</th><th>總車位</th><th>有資料的天數</th><th>借出（台）</th><th>還入（台）</th><th>每天進出（台）</th><th>調度（次）</th><th>空站時間</th><th>滿站時間</th></tr>${rows}`;
+}
+
+/* ---------- 每小時 ---------- */
+const hourCharts = {};
+function renderHourly(){
+  const box = document.getElementById("hourlyPanels");
+  const labels = [...Array(24).keys()].map(h => h + "時");
+  let ymax = 1;
+  for (const s of SUM.stations){ const h = s.hourly?.[dayKind]; if (!h) continue;
+    for (const v of [...h.borrow_avg, ...h.return_avg]) if (v) ymax = Math.max(ymax, v); }
+  ymax = Math.ceil(ymax);
+  for (const s of SUM.stations){
+    const h = s.hourly?.[dayKind] || {borrow_avg:Array(24).fill(null), return_avg:Array(24).fill(null), days:Array(24).fill(0)};
+    if (!hourCharts[s.no]){
+      box.insertAdjacentHTML("beforeend", `<div class="panel"><h3>${s.name}</h3><div class="chartbox"><canvas id="h${s.no}"></canvas></div></div>`);
+      const o = baseOpts(); o.scales.x.stacked = true; o.scales.x.ticks = {maxTicksLimit:8}; o.scales.y.stacked = true;
+      o.scales.y.ticks = {callback:v => Math.abs(v)};
+      o.plugins.tooltip = {callbacks:{label:it => `${it.dataset.label}：平均 ${Math.abs(it.parsed.y).toFixed(2)} 台`,
+        afterBody:it => `用了 ${hourCharts[s.no].$days[it[0].dataIndex]} 天的資料`}};
+      hourCharts[s.no] = new Chart(document.getElementById("h"+s.no), {type:"bar", data:{labels, datasets:[]}, options:o});
+    }
+    const ch = hourCharts[s.no];
+    ch.$days = h.days;
+    ch.data.datasets = [
+      {label:"還入", data:h.return_avg, backgroundColor:css("--ret"), borderRadius:4, borderSkipped:"start"},
+      {label:"借出", data:h.borrow_avg.map(v => v == null ? null : -v), backgroundColor:css("--bor"), borderRadius:4, borderSkipped:"start"}];
+    ch.options.scales.y.min = -ymax; ch.options.scales.y.max = ymax;
+    ch.update();
+  }
+}
+document.getElementById("dayBtns").onclick = e => {
+  if (!e.target.dataset.k) return; dayKind = e.target.dataset.k;
+  [...e.currentTarget.children].forEach(b => b.classList.toggle("on", b === e.target)); renderHourly();
+};
+
+/* ---------- 熱力圖 ---------- */
+function stationButtons(id, cur, cb){
+  const el = document.getElementById(id);
+  el.innerHTML = ST.map(s => `<button data-s="${s.no}" class="${s.no===cur?"on":""}">${s.short}</button>`).join("");
+  el.onclick = e => { if (!e.target.dataset.s) return;
+    [...el.children].forEach(b => b.classList.toggle("on", b === e.target)); cb(e.target.dataset.s); };
+}
+function renderHeat(){
+  const s = SUM.stations.find(o => o.no === heatSt); if (!s || !s.heat) { document.getElementById("heat").innerHTML = "<tr><td>還沒有資料</td></tr>"; return; }
+  let mx = 0; s.heat.flat().forEach(v => { if (v != null) mx = Math.max(mx, v); });
+  const steps = ["--seq1","--seq2","--seq3","--seq4","--seq5","--seq6","--seq7"];
+  const col = v => v == null ? "transparent" : (v === 0 ? css("--seq0") : css(steps[Math.min(6, Math.floor(v / (mx || 1) * 6.999))]));
+  const ink = v => v != null && mx && v / mx > 0.55 ? "#fff" : "var(--text-primary)";
+  let h = "<tr><th></th>" + [...Array(24).keys()].map(i => `<th>${i}</th>`).join("") + "</tr>";
+  s.heat.forEach((row, d) => {
+    h += `<tr><th>週${WD[d]}</th>` + row.map((v, i) => `<td style="background:${col(v)};color:${ink(v)}" title="週${WD[d]} ${i} 時：平均 ${v ?? "—"} 台進出（${s.heat_n[d][i]} 天）">${v == null ? "" : (v >= 10 ? Math.round(v) : v.toFixed(1))}</td>`).join("") + "</tr>";
+  });
+  document.getElementById("heat").innerHTML = h;
+  document.getElementById("heatLegend").innerHTML = `<span>顏色：</span>` + steps.map((c,i) => `<span><i style="background:var(${c})"></i>${(mx*i/7).toFixed(1)}–${(mx*(i+1)/7).toFixed(1)}</span>`).join("") + `<span>（單位：台／小時；表頭數字是幾點）</span>`;
+}
+
+/* ---------- 空站滿站 ---------- */
+const emptyCharts = {};
+function renderEmpty(){
+  document.getElementById("emptyTiles").innerHTML = SUM.stations.map(s => `
+    <div class="tile"><div class="k">${s.name}</div>
+    <div class="v">${s.empty_pct ?? "—"}% <span class="unit note">空站</span></div>
+    <div class="v" style="font-size:1.15rem">${s.full_pct ?? "—"}% <span class="unit note">滿站</span></div>
+    <div class="k">最長連續空站 ${s.longest_empty_min ?? 0} 分鐘${s.longest_empty_start ? "（從 " + s.longest_empty_start.slice(5) + " 開始）" : ""}</div></div>`).join("");
+  const box = document.getElementById("emptyPanels");
+  const labels = [...Array(24).keys()].map(h => h + "時");
+  for (const s of SUM.stations){
+    if (!emptyCharts[s.no]){
+      box.insertAdjacentHTML("beforeend", `<div class="panel"><h3>${s.name}</h3><div class="chartbox"><canvas id="e${s.no}"></canvas></div></div>`);
+      const o = baseOpts(); o.scales.y.suggestedMax = 10; o.scales.y.ticks = {callback:v => v + "%"}; o.scales.x.ticks = {maxTicksLimit:8};
+      o.plugins.tooltip = {callbacks:{label:it => `${it.dataset.label}：${it.parsed.y}% 的時間`}};
+      emptyCharts[s.no] = new Chart(document.getElementById("e"+s.no), {type:"bar", data:{labels, datasets:[]}, options:o});
+    }
+    const ch = emptyCharts[s.no];
+    ch.data.datasets = [
+      {label:"空站", data:s.empty_pct_by_hour || [], backgroundColor:css("--empty"), borderRadius:4},
+      {label:"滿站", data:s.full_pct_by_hour || [], backgroundColor:css("--full"), borderRadius:4}];
+    ch.update();
+  }
+}
+
+/* ---------- 調度 ---------- */
+let dispChart = null;
+function renderDispatch(){
+  document.querySelectorAll(".thr").forEach(e => e.textContent = SUM.dispatch_threshold);
+  document.getElementById("gapMin").textContent = SUM.gap_minutes;
+  const labels = [...Array(24).keys()].map(h => h + "時");
+  const ds = ST.map(s => { const st = SUM.stations.find(o => o.no === s.no) || {};
+    return {label:s.short, data:st.dispatch_by_hour || Array(24).fill(0), backgroundColor:css(s.c), borderRadius:4}; });
+  if (!dispChart){
+    const o = baseOpts(); o.scales.y.ticks = {precision:0}; o.scales.y.title = {display:true, text:"次數"};
+    o.plugins.tooltip = {callbacks:{label:it => `${it.dataset.label}：${it.parsed.y} 次`}};
+    dispChart = new Chart(document.getElementById("dispChart"), {type:"bar", data:{labels, datasets:ds}, options:o});
+  } else { dispChart.data.datasets = ds; dispChart.update(); }
+  document.getElementById("dispLegend").innerHTML = ST.map(s => `<span><i style="background:var(${s.c})"></i>${s.short}</span>`).join("");
+  const rows = EV.filter(e => e.k === "dispatch").slice().reverse();
+  document.getElementById("dispTable").innerHTML = `<tr><th class="l">時間</th><th class="l">站</th><th>前</th><th>後</th><th>變動</th><th class="l">推測</th></tr>` +
+    (rows.length ? rows.map(e => `<tr><td class="l">${e.t}</td><td class="l">${sname(e.s)}</td><td>${e.from}</td><td>${e.to}</td><td>${e.d>0?"+":""}${e.d}</td><td class="l">${e.d>0?"補車":"載走"}</td></tr>`).join("")
+      : `<tr><td class="l" colspan="6">目前還沒有偵測到調度。</td></tr>`);
+}
+
+/* ---------- 每日 ---------- */
+function renderDaily(){
+  const s = SUM.stations.find(o => o.no === dailySt);
+  const rows = (s?.daily || []).slice().reverse();
+  document.getElementById("daily").innerHTML = `<tr><th class="l">日期</th><th>借出</th><th>還入</th><th>調度次數</th><th>調度補入</th><th>調度載走</th></tr>` +
+    (rows.length ? rows.map(d => `<tr><td class="l">${d.day}（${d.wd}）</td><td class="k-borrow">${d.borrow}</td><td class="k-return">${d.return}</td><td>${d.n_dispatch}</td><td>${d.dispatch_in}</td><td>${d.dispatch_out}</td></tr>`).join("")
+      : `<tr><td class="l" colspan="6">還沒有資料。</td></tr>`);
+}
+
+/* ---------- 逐筆 ---------- */
+function renderEvents(){
+  const fs = document.getElementById("evStation").value, fk = document.getElementById("evKind").value;
+  const seen = new Set(EV.map(e => e.s + e.t));
+  let all = EV.concat(LIVE_EV.filter(e => !seen.has(e.s + e.t)));
+  all = all.filter(e => (!fs || e.s === fs) && (!fk || e.k === fk)).sort((a, b) => a.t < b.t ? 1 : -1);
+  document.getElementById("evCount").textContent = `共 ${all.length} 筆`;
+  document.getElementById("evMore").style.display = all.length > evShown ? "" : "none";
+  const cls = {borrow:"k-borrow", return:"k-return"};
+  document.getElementById("events").innerHTML = `<tr><th class="l">時間</th><th class="l">站</th><th>前</th><th>後</th><th>變動</th><th class="l">種類</th><th class="l">上一筆時間</th></tr>` +
+    (all.length ? all.slice(0, evShown).map(e => `<tr><td class="l">${e.t}</td><td class="l">${sname(e.s)}</td><td>${e.from}</td><td>${e.to}</td><td class="${cls[e.k]||""}">${e.d>0?"+":""}${e.d}</td><td class="l">${KIND[e.k]}${e.live?' <span class="tag">即時</span>':""}</td><td class="l note">${e.prev}</td></tr>`).join("")
+      : `<tr><td class="l" colspan="7">還沒有變動。</td></tr>`);
+}
+document.getElementById("evStation").innerHTML += ST.map(s => `<option value="${s.no}">${s.short}</option>`).join("");
+document.getElementById("evStation").onchange = document.getElementById("evKind").onchange = () => { evShown = 150; renderEvents(); };
+document.getElementById("evMore").onclick = () => { evShown += 300; renderEvents(); };
+
+/* ---------- 載入歷史 ---------- */
+async function loadHistory(){
+  const q = "?v=" + Math.floor(Date.now() / 60e3);
+  try{
+    const [s, e, idx] = await Promise.all([fetch("data/summary.json"+q).then(r => r.json()), fetch("data/events.json"+q).then(r => r.json()),
+      fetch("data/records/index.json"+q).then(r => r.json()).catch(() => [])]);
+    SUM = s; EV = e;
+    document.getElementById("gen").textContent = s.generated;
+    document.getElementById("dl").innerHTML = idx.slice().reverse().map(d => `<a href="data/records/${d}.csv">${d}</a>`).join("、");
+    renderTotals(); renderTrend(); renderHourly(); renderHeat(); renderEmpty(); renderDispatch(); renderDaily(); renderEvents();
+  }catch(err){ console.error(err); }
+}
+stationButtons("heatBtns", heatSt, s => { heatSt = s; renderHeat(); });
+stationButtons("dailyBtns", dailySt, s => { dailySt = s; renderDaily(); });
+loadHistory().then(pollLive);
+setInterval(pollLive, 60e3);
+setInterval(loadHistory, 5 * 60e3);
+</script>
+</body>
+</html>
