@@ -74,10 +74,21 @@ a{color:var(--s1)}
 <main>
 <h1>台中 YouBike 崇德路三站借還紀錄</h1>
 <p class="sub">記錄期間：2026-12-24 09:00 到 2027-01-24 09:00（一個月）。地點：台中市北屯區崇德路一段到二段。</p>
+<p class="sub" id="progress">（載入中）</p>
+<section class="card">
+  <h2>三個站在哪裡</h2>
+  <table><tr><th class="l">站名</th><th class="l">位置</th><th class="l">官方站號</th><th class="l">地圖</th></tr>
+  <tr><td class="l"><i style="display:inline-block;width:10px;height:10px;border-radius:2px;background:var(--s1);margin-right:6px"></i>崇德青島路口（東南側）</td><td class="l">崇德路一段與青島路四段路口的東南角</td><td class="l">500608143</td><td class="l"><a href="https://www.google.com/maps?q=24.16828,120.68534">開地圖</a></td></tr>
+  <tr><td class="l"><i style="display:inline-block;width:10px;height:10px;border-radius:2px;background:var(--s2);margin-right:6px"></i>崇德公園</td><td class="l">文昌東五街與天津路三段路口的西南角</td><td class="l">500608142</td><td class="l"><a href="https://www.google.com/maps?q=24.169477,120.68402">開地圖</a></td></tr>
+  <tr><td class="l"><i style="display:inline-block;width:10px;height:10px;border-radius:2px;background:var(--s3);margin-right:6px"></i>崇德北平路口（西南側）</td><td class="l">崇德路二段與北平路三段路口的西南角</td><td class="l">500608144</td><td class="l"><a href="https://www.google.com/maps?q=24.170702,120.685231">開地圖</a></td></tr>
+  </table>
+  <p class="note">崇德青島路口站在南、崇德北平路口站在北，兩站都在崇德路邊。崇德公園站在兩站之間，往西離崇德路約 130 公尺。三站彼此相距約 180 到 270 公尺（直線距離），走路約 3 到 5 分鐘。</p>
+</section>
+<section class="card"><h2>到目前為止的重點</h2><p id="conclusion" class="lead" style="color:var(--text-primary)">（資料滿一天後，這裡會自動寫出重點。）</p></section>
 
 <section class="card" id="live">
   <h2><span class="live-dot" id="liveDot"></span>現在各站的車</h2>
-  <p class="lead">這一區由你的瀏覽器每分鐘向 YouBike 官方網站讀取一次，不用重新整理頁面。<span id="liveStatus"></span></p>
+  <p class="lead">下面三張卡片由你的瀏覽器每分鐘向 YouBike 官方網站讀取一次，不用重新整理頁面。其他圖表則每 10 分鐘更新一次。<span id="liveStatus"></span></p>
   <div class="grid3" id="liveCards"></div>
 </section>
 
@@ -93,15 +104,16 @@ a{color:var(--s1)}
 
 <section class="card">
   <h2>總數</h2>
-  <p class="lead">從開始記錄到現在，每站推算出來的借出台數、還入台數與調度次數。「調度」是營運單位用貨車補車或把車載走（判斷方法見頁尾「怎麼算的」）。</p>
+  <p class="lead">從 2026-12-24 09:00 開始記錄到現在的累計數字。借出和還入是用前後車數相減推算的，同一分鐘一借一還會互相抵銷，所以真實數字只會更多（見頁尾「怎麼算的」）。「疑似調度」是營運單位用貨車補車或把車載走；載走的車不算借出，補來的車不算還入。</p>
   <div class="scroll" style="max-height:none"><table id="totals"></table></div>
+  <p class="note">「有資料的天數」比記錄天數少，是因為電腦或網路中斷時沒有讀到資料，那段時間不算。</p>
 </section>
 
 <section class="card small">
   <h2>每小時平均借出與還入</h2>
-  <p class="lead">一天 24 小時，每小時平均有幾台車借出（往下的紅色長條）、幾台車還入（往上的藍色長條）。上班日和假日分開看。</p>
+  <p class="lead">一天 24 小時，每小時平均有幾台車還入（往上的藍色長條）、幾台車借出（往下的紅色長條）。紅色往下畫只是為了和藍色分開，不是負數。上班日和假日分開看。記錄期間的假日只有週六、週日和 1 月 1 日元旦；12 月 25 日不放假，算上班日。</p>
   <div class="controls" id="dayBtns"><button data-k="workday" class="on">上班日（週一到週五）</button><button data-k="holiday">假日（週六、週日、元旦）</button></div>
-  <div class="legend"><span><i style="background:var(--ret)"></i>還入（台／小時）</span><span><i style="background:var(--bor)"></i>借出（台／小時）</span></div>
+  <div class="legend"><span><i style="background:var(--ret)"></i>還入（往上，台／小時）</span><span><i style="background:var(--bor)"></i>借出（往下，台／小時）</span></div>
   <div class="grid3" id="hourlyPanels"></div>
 </section>
 
@@ -122,8 +134,8 @@ a{color:var(--s1)}
 </section>
 
 <section class="card small">
-  <h2>調度事件</h2>
-  <p class="lead">一分鐘內車數突然增加或減少 <span class="thr"></span> 台以上，多半是貨車補車或載走，不是一般人借還。下圖是調度在一天中各小時發生的次數，下表是每一次調度。</p>
+  <h2>疑似調度</h2>
+  <p class="lead">一分鐘內車數突然增加或減少 <span class="thr">4</span> 台以上，多半是貨車補車或載走，不是一般人借還。下圖是疑似調度在一天中各小時發生的次數，下表是每一次疑似調度。</p>
   <div class="legend" id="dispLegend"></div>
   <div class="chartbox"><canvas id="dispChart"></canvas></div>
   <div class="scroll" style="margin-top:12px"><table id="dispTable"></table></div>
@@ -131,14 +143,14 @@ a{color:var(--s1)}
 
 <section class="card">
   <h2>每日紀錄</h2>
-  <p class="lead">每站每天推算的借出、還入台數與調度。</p>
+  <p class="lead">每站每天推算的借出、還入台數（最少值）與疑似調度。</p>
   <div class="controls" id="dailyBtns"></div>
   <div class="scroll"><table id="daily"></table></div>
 </section>
 
 <section class="card">
   <h2>逐筆變化紀錄</h2>
-  <p class="lead">每次可借車數有變動就是一列，最新的在最上面。標「即時」的列是你打開這頁之後，由瀏覽器自己讀到的變化。</p>
+  <p class="lead">每次可借車數有變動就是一列，最新的在最上面。大部分列來自研究室電腦的紀錄，每 10 分鐘補上一次。標「即時」的列是你打開這頁之後、還沒補上的變化，由你的瀏覽器自己讀到；兩種列的算法一樣，準確度也一樣。</p>
   <div class="controls">
     <select id="evStation"><option value="">全部站</option></select>
     <select id="evKind"><option value="">全部種類</option><option value="borrow">借出</option><option value="return">還入</option><option value="dispatch">疑似調度</option><option value="gap">跨資料缺口</option></select>
@@ -159,15 +171,17 @@ a{color:var(--s1)}
     <dd>比較同一站前後兩次讀數：可借車數少了 2 台，就記成借出 2 台；多了 1 台，就記成還入 1 台。</dd>
     <dt>為什麼會少算</dt>
     <dd>如果同一分鐘裡有人借走 1 台、又有人還入 1 台，前後車數一樣，就看不出來。所以這裡的借出和還入數字是「最少有這麼多」，越熱門的時段少算越多。</dd>
-    <dt>調度怎麼判斷</dt>
-    <dd>如果前後兩次讀數之間（約 1 分鐘）車數變動達 <span class="thr"></span> 台以上，就記成「疑似調度」。調度不算進借出和還入的統計。這個門檻是推測，少數幾個人同時借還也可能被誤判。</dd>
+    <dt>疑似調度怎麼判斷</dt>
+    <dd>如果前後兩次讀數之間（約 1 分鐘）車數變動達 <span class="thr">4</span> 台以上，就記成「疑似調度」。疑似調度不算進借出和還入的統計：貨車載走的車不算借出，補來的車不算還入。這個門檻是推測，少數幾個人同時借還也可能被誤判。</dd>
     <dt>資料缺口</dt>
-    <dd>如果兩次讀數相隔超過 <span id="gapMin"></span> 分鐘（例如網路斷線），中間發生什麼無法得知。跨過缺口的變動標成「跨資料缺口」，不算進統計；缺口時間也不算進空站、滿站的比例。</dd>
+    <dd>如果兩次讀數相隔超過 <span id="gapMin">10</span> 分鐘（例如網路斷線），中間發生什麼無法得知。前後兩筆中間隔著缺口的變動，標成「跨資料缺口」，不算進統計；缺口時間也不算進空站、滿站的比例。</dd>
+    <dt>電腦關機或記錄結束時</dt>
+    <dd>如果研究室電腦停了，最上面「現在各站的車」照樣每分鐘更新，但其他圖表會停在最後一次更新。頁首會顯示「統計已超過 30 分鐘沒更新」。2027-01-24 09:00 記錄結束後，統計停在那一刻，最上面三張卡片仍會顯示當下車數。</dd>
     <dt>每小時平均怎麼算</dt>
-    <dd>把某一小時在所有上班日（或假日）的借出台數加總，再除以有資料的天數。某天某小時如果有資料的時間不到 30 分鐘，那一小時就不算。</dd>
+    <dd>把某一小時在所有上班日（或假日）的借出台數加總，再除以有資料的天數。某天某小時如果有資料的時間不到 30 分鐘，那一天的那一小時就不放進平均（不是當成 0）。</dd>
   </dl>
   <p class="note">原始讀數可下載（CSV，每天一個檔，Excel 可直接開）：<span id="dl"></span></p>
-  <p class="note">網頁統計更新時間：<span id="gen"></span>。程式：<a href="https://github.com/marginli/youbike-chongde">github.com/marginli/youbike-chongde</a></p>
+  <p class="note">網頁統計更新時間：<span id="gen">（載入中）</span>。程式：<a href="https://github.com/marginli/youbike-chongde">github.com/marginli/youbike-chongde</a></p>
 </section>
 </main>
 
@@ -282,7 +296,7 @@ function renderTotals(){
       <td class="k-borrow">${t.borrow}</td><td class="k-return">${t.return}</td>
       <td>${days >= 0.5 ? ((t.borrow + t.return)/days).toFixed(1) : "—"}</td>
       <td>${t.n_dispatch}</td><td>${s.empty_pct ?? "—"}%</td><td>${s.full_pct ?? "—"}%</td></tr>`;}).join("");
-  document.getElementById("totals").innerHTML = `<tr><th class="l">站</th><th>總車位</th><th>有資料的天數</th><th>借出（台）</th><th>還入（台）</th><th>每天進出（台）</th><th>調度（次）</th><th>空站時間</th><th>滿站時間</th></tr>${rows}`;
+  document.getElementById("totals").innerHTML = `<tr><th class="l">站</th><th>總車位</th><th>有資料的天數</th><th>借出（台）</th><th>還入（台）</th><th>平均每天借出＋還入（台）</th><th>疑似調度（次）</th><th>空站時間占比</th><th>滿站時間占比</th></tr>${rows}`;
 }
 
 /* ---------- 每小時 ---------- */
@@ -388,7 +402,7 @@ function renderDispatch(){
 function renderDaily(){
   const s = SUM.stations.find(o => o.no === dailySt);
   const rows = (s?.daily || []).slice().reverse();
-  document.getElementById("daily").innerHTML = `<tr><th class="l">日期</th><th>借出</th><th>還入</th><th>調度次數</th><th>調度補入</th><th>調度載走</th></tr>` +
+  document.getElementById("daily").innerHTML = `<tr><th class="l">日期</th><th>借出</th><th>還入</th><th>疑似調度（次）</th><th>調度補來（台）</th><th>調度載走（台）</th></tr>` +
     (rows.length ? rows.map(d => `<tr><td class="l">${d.day}（${d.wd}）</td><td class="k-borrow">${d.borrow}</td><td class="k-return">${d.return}</td><td>${d.n_dispatch}</td><td>${d.dispatch_in}</td><td>${d.dispatch_out}</td></tr>`).join("")
       : `<tr><td class="l" colspan="6">還沒有資料。</td></tr>`);
 }
@@ -410,6 +424,27 @@ document.getElementById("evStation").innerHTML += ST.map(s => `<option value="${
 document.getElementById("evStation").onchange = document.getElementById("evKind").onchange = () => { evShown = 150; renderEvents(); };
 document.getElementById("evMore").onclick = () => { evShown += 300; renderEvents(); };
 
+/* ---------- 進度與重點 ---------- */
+function renderProgress(){
+  const g = toMs(SUM.generated.slice(0,16)), start = toMs("2026-12-24 09:00"), end = toMs("2027-01-24 09:00");
+  const upto = Math.min(g, end), days = (upto - start) / 86400e3;
+  let t = `目前記錄到 ${fmt(upto)}，已記錄 ${days.toFixed(1)} 天（共 31 天）。下面的統計都只算到這個時間。`;
+  if (g >= end) t = "一個月記錄已結束，下面是完整 31 天的統計。";
+  else if (Date.now() - g > 30*60e3) t += `<span class="tag warn">統計已超過 30 分鐘沒更新，可能是記錄電腦暫停</span>`;
+  document.getElementById("progress").innerHTML = t;
+  const S = SUM.stations.filter(s => s.covered_minutes);
+  if (!S.length || Math.max(...S.map(s => s.covered_minutes)) < 1440) return;
+  const by = (f) => S.slice().sort((a, b) => f(b) - f(a))[0];
+  const e = by(s => s.empty_pct), f = by(s => s.full_pct);
+  const busy = by(s => (s.totals.borrow + s.totals.return) / s.covered_minutes);
+  const w = e.hourly.workday, peakH = w.borrow_avg.reduce((bi, v, i, a) => (v ?? -1) > (a[bi] ?? -1) ? i : bi, 0);
+  const lines = [
+    `最常沒車可借的是「${e.name}」，${e.empty_pct}% 的時間是空站；一天中最常空站的時段是 ${e.empty_pct_by_hour.reduce((bi,v,i,a)=>(v??-1)>(a[bi]??-1)?i:bi,0)} 點到 ${e.empty_pct_by_hour.reduce((bi,v,i,a)=>(v??-1)>(a[bi]??-1)?i:bi,0)+1} 點。`,
+    `最常沒位可還的是「${f.name}」，${f.full_pct}% 的時間是滿站。`,
+    `借還最熱絡的是「${busy.name}」。「${e.name}」上班日借車最多的是 ${peakH} 點到 ${peakH+1} 點，平均每小時借出 ${w.borrow_avg[peakH]} 台。`,
+    `如果「${e.name}」沒車，可以走 3 到 5 分鐘到空站時間較少的「${S.slice().sort((a,b)=>a.empty_pct-b.empty_pct)[0].name}」。`];
+  document.getElementById("conclusion").innerHTML = lines.join("<br>");
+}
 /* ---------- 載入歷史 ---------- */
 async function loadHistory(){
   const q = "?v=" + Math.floor(Date.now() / 60e3);
@@ -418,6 +453,7 @@ async function loadHistory(){
       fetch("data/records/index.json"+q).then(r => r.json()).catch(() => [])]);
     SUM = s; EV = e;
     document.getElementById("gen").textContent = s.generated;
+    renderProgress();
     document.getElementById("dl").innerHTML = idx.slice().reverse().map(d => `<a href="data/records/${d}.csv">${d}</a>`).join("、");
     renderTotals(); renderTrend(); renderHourly(); renderHeat(); renderEmpty(); renderDispatch(); renderDaily(); renderEvents();
   }catch(err){ console.error(err); }
