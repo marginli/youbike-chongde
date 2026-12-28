@@ -16,6 +16,8 @@ DISPATCH = 4
 GAP = 10          # 分鐘
 HOLIDAYS = {"2027-01-01"}
 WD = "一二三四五六日"
+WIN = (7*60+20, 7*60+35)    # 早上 7:20 到 7:35（含頭尾，共 16 分鐘）
+WIN_MIN_COVER = 12          # 那天這段至少要有 12 分鐘資料才算
 
 def P(s): return dt.datetime.strptime(s, "%Y-%m-%d %H:%M:%S")
 def F(t): return t.strftime("%Y-%m-%d %H:%M")
@@ -30,7 +32,7 @@ for fn in sorted(glob.glob(str(RAW / "*.jsonl"))):
 
 OUT.mkdir(parents=True, exist_ok=True); (OUT / "records").mkdir(exist_ok=True)
 summary = {"generated": dt.datetime.now().strftime("%Y-%m-%d %H:%M:%S"), "dispatch_threshold": DISPATCH,
-           "gap_minutes": GAP, "stations": []}
+           "gap_minutes": GAP, "window": ["07:20", "07:35"], "window_min_cover": WIN_MIN_COVER, "stations": []}
 all_events = []
 daily_csv = collections.defaultdict(list)
 
@@ -127,6 +129,57 @@ for sno, short in STATIONS:
         if cur > longest: longest, lstart = cur, start
         prev = m
     st["longest_empty_min"] = longest; st["longest_empty_start"] = F(lstart) if lstart else None
+
+    # 早上固定時段（含頭尾，每分鐘一個讀數）
+    win_days = collections.defaultdict(list)
+    for m, (bk, fr) in minute.items():
+        mm = m.hour*60 + m.minute
+        if WIN[0] <= mm <= WIN[1]: win_days[m.date()].append((mm, bk, fr))
+    wev = collections.defaultdict(lambda: [0, 0])
+    for e in events:
+        t = P(e["t"] + ":00"); mm = t.hour*60 + t.minute
+        if WIN[0] < mm <= WIN[1]:
+            if e["k"] == "borrow": wev[t.date()][0] += -e["d"]
+            elif e["k"] == "return": wev[t.date()][1] += e["d"]
+    wdet = []
+    for d, xs in sorted(win_days.items()):
+        if len(xs) < WIN_MIN_COVER: continue
+        xs.sort(); bks = [x[1] for x in xs]
+        at = {x[0]: x[1] for x in xs}
+        wdet.append({"day": d.strftime("%Y-%m-%d"), "wd": d.weekday(), "holiday": d.strftime("%Y-%m-%d") in HOLIDAYS,
+                     "n_min": len(xs), "mean": round(sum(bks)/len(bks), 2), "min": min(bks), "max": max(bks),
+                     "start": at.get(WIN[0]), "end": at.get(WIN[1]),
+                     "empty_min": sum(b == 0 for b in bks), "full_min": sum(x[2] == 0 for x in xs),
+                     "borrow": wev[d][0], "return": wev[d][1]})
+    wstat = []
+    for wd in range(7):
+        ds = [x for x in wdet if x["wd"] == wd]
+        if not ds: wstat.append({"wd": wd, "n_days": 0}); continue
+        means = sorted(x["mean"] for x in ds); nmin = sum(x["n_min"] for x in ds)
+        starts = [x["start"] for x in ds if x["start"] is not None]
+        ends = [x["end"] for x in ds if x["end"] is not None]
+        nets = [x["end"] - x["start"] for x in ds if x["start"] is not None and x["end"] is not None]
+        k = len(means)
+        wstat.append({"wd": wd, "n_days": k,
+            "mean": round(sum(x["mean"]*x["n_min"] for x in ds)/nmin, 2),
+            "median": means[k//2] if k % 2 else round((means[k//2-1]+means[k//2])/2, 2),
+            "min": min(x["min"] for x in ds), "max": max(x["max"] for x in ds),
+            "start_mean": round(sum(starts)/len(starts), 2) if starts else None,
+            "end_mean": round(sum(ends)/len(ends), 2) if ends else None,
+            "net_mean": round(sum(nets)/len(nets), 2) if nets else None,
+            "empty_pct": round(100*sum(x["empty_min"] for x in ds)/nmin, 1),
+            "days_any_empty": sum(x["empty_min"] > 0 for x in ds),
+            "days_full_ok": sum(x["min"] >= 1 for x in ds),
+            "full_pct": round(100*sum(x["full_min"] for x in ds)/nmin, 1),
+            "borrow_mean": round(sum(x["borrow"] for x in ds)/k, 2),
+            "return_mean": round(sum(x["return"] for x in ds)/k, 2)})
+    # 每分鐘平均曲線（依星期）
+    curve = [[None]*(WIN[1]-WIN[0]+1) for _ in range(7)]
+    for wd in range(7):
+        for i, mm in enumerate(range(WIN[0], WIN[1]+1)):
+            v = [b for d, xs in win_days.items() if d.weekday() == wd and len(xs) >= WIN_MIN_COVER for (m2, b, f) in xs if m2 == mm]
+            if v: curve[wd][i] = round(sum(v)/len(v), 2)
+    st["window"] = {"by_weekday": wstat, "days": wdet, "curve": curve}
 
     st["daily"] = [{"day": d, "wd": WD[P(d+" 00:00:00").weekday()], **v} for d, v in sorted(daily.items())]
     st["totals"] = {"borrow": sum(v["borrow"] for v in daily.values()), "return": sum(v["return"] for v in daily.values()),

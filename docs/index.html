@@ -102,6 +102,31 @@ a{color:var(--s1)}
   <div class="chartbox"><canvas id="trend"></canvas></div>
 </section>
 
+<section class="card" id="morning">
+  <h2>每天早上 7:20 到 7:35：各站有幾台車可借</h2>
+  <p class="lead">只看每天早上 7:20 到 7:35 這 16 分鐘（每分鐘一個讀數，含 7:20 和 7:35），依星期幾分開統計。適合判斷「早上這個時間去哪一站比較借得到車」。某天這段時間如果有資料的時間不到 12 分鐘，那一天就不算。</p>
+  <p class="note" id="mNote"></p>
+  <h3 style="font-size:1rem;margin:.8em 0 .2em">各站平均可借車數（依星期）</h3>
+  <p class="note" style="margin:0 0 4px">長條高度是那個星期幾 7:20 到 7:35 的平均可借車數。滑鼠移到長條上，會顯示最少、最多與用了幾天的資料。某站某天如果看不到長條，可能是平均 0 台（一直沒車），也可能是那天還沒有資料；滑鼠移到該位置，或看下面的統計表就知道是哪一種。</p>
+  <div class="legend" id="mLegend"></div>
+  <div class="chartbox"><canvas id="mBar"></canvas></div>
+  <h3 style="font-size:1rem;margin:1.2em 0 .2em">這 16 分鐘內每分鐘的平均車數</h3>
+  <p class="note" style="margin:0 0 4px">選一個星期幾，看車數在 7:20 到 7:35 之間怎麼變化。線往下，表示這段時間借走的車比還來的多。</p>
+  <div class="controls" id="mWdBtns"></div>
+  <div class="chartbox" style="height:260px"><canvas id="mCurve"></canvas></div>
+  <h3 style="font-size:1rem;margin:1.2em 0 .2em">統計表</h3>
+  <div class="controls" id="mStBtns"></div>
+  <div class="scroll" style="max-height:none"><table id="mTable"></table></div>
+  <dl class="note" style="margin-top:6px">
+    <dt>欄位說明</dt>
+    <dd>天數：用了幾天的資料。平均：這 16 分鐘所有讀數的平均。中位數：先算每天的平均，再取中間那一天的值。最少／最多：這些天裡出現過的最少與最多車數。</dd>
+    <dd>7:20 平均、7:35 平均：每天 7:20 和 7:35 那一刻車數的平均。平均變化：7:35 減 7:20，負數表示車變少了。</dd>
+    <dd>都有車的天數：16 分鐘內一直至少有 1 台車的天數。空站時間占比：這 16 分鐘內沒車可借的時間比例。平均借出、平均還入：每天這 16 分鐘內推算的借出與還入台數（最少值，算法見頁尾）。</dd>
+  </dl>
+  <h3 style="font-size:1rem;margin:1.2em 0 .2em">每一天的明細</h3>
+  <div class="scroll"><table id="mDays"></table></div>
+</section>
+
 <section class="card">
   <h2>總數</h2>
   <p class="lead">從 2026-12-24 09:00 開始記錄到現在的累計數字。借出和還入是用前後車數相減推算的，同一分鐘一借一還會互相抵銷，所以真實數字只會更多（見頁尾「怎麼算的」）。「疑似調度」是營運單位用貨車補車或把車載走；載走的車不算借出，補來的車不算還入。</p>
@@ -307,7 +332,7 @@ function renderHourly(){
   let ymax = 1;
   for (const s of SUM.stations){ const h = s.hourly?.[dayKind]; if (!h) continue;
     for (const v of [...h.borrow_avg, ...h.return_avg]) if (v) ymax = Math.max(ymax, v); }
-  ymax = Math.ceil(ymax);
+  ymax = Math.ceil(ymax / 2) * 2;
   for (const s of SUM.stations){
     const h = s.hourly?.[dayKind] || {borrow_avg:Array(24).fill(null), return_avg:Array(24).fill(null), days:Array(24).fill(0)};
     if (!hourCharts[s.no]){
@@ -445,6 +470,48 @@ function renderProgress(){
     `如果「${e.name}」沒車，可以走 3 到 5 分鐘到空站時間較少的「${S.slice().sort((a,b)=>a.empty_pct-b.empty_pct)[0].name}」。`];
   document.getElementById("conclusion").innerHTML = lines.join("<br>");
 }
+/* ---------- 早上 7:20–7:35 ---------- */
+let mWd = null, mSt = ST[0].no, mBarChart = null, mCurveChart = null;
+const WDS = ["週一","週二","週三","週四","週五","週六","週日"];
+function renderMorning(){
+  const W = no => (SUM.stations.find(o => o.no === no) || {}).window;
+  if (!W(ST[0].no)) return;
+  const nd = ST.map(s => W(s.no).days.length);
+  document.getElementById("mNote").textContent = `目前每站有 ${Math.max(...nd)} 天的資料。每個星期幾要累積到一個月結束才有 4 到 5 天，現在的數字樣本還少，看看就好。`;
+  // 長條
+  const ds = ST.map(s => ({label:s.short, backgroundColor:css(s.c), borderRadius:4,
+    data:W(s.no).by_weekday.map(r => r.n_days ? r.mean : null), $r:W(s.no).by_weekday}));
+  if (!mBarChart){
+    const o = baseOpts(); o.scales.y.title = {display:true, text:"平均可借車數（台）"};
+    o.plugins.tooltip = {callbacks:{label:it => { const r = it.dataset.$r[it.dataIndex];
+      return r.n_days ? `${it.dataset.label}：平均 ${r.mean} 台（最少 ${r.min}、最多 ${r.max}，${r.n_days} 天）` : `${it.dataset.label}：還沒有資料`; }}};
+    mBarChart = new Chart(document.getElementById("mBar"), {type:"bar", data:{labels:WDS, datasets:ds}, options:o});
+  } else { mBarChart.data.datasets = ds; mBarChart.update(); }
+  document.getElementById("mLegend").innerHTML = ST.map(s => `<span><i style="background:var(${s.c})"></i>${s.short}</span>`).join("");
+  // 星期按鈕：預設今天的星期幾
+  if (mWd === null){ const d = new Date(Date.now() + 8*3600e3).getUTCDay(); mWd = (d + 6) % 7; }
+  const wb = document.getElementById("mWdBtns");
+  wb.innerHTML = WDS.map((w, i) => `<button data-w="${i}" class="${i===mWd?"on":""}">${w}</button>`).join("");
+  wb.onclick = e => { if (e.target.dataset.w == null) return; mWd = +e.target.dataset.w; renderMorning(); };
+  // 每分鐘曲線
+  const labels = [...Array(16).keys()].map(i => `7:${20+i}`);
+  const cds = ST.map(s => ({label:s.short, data:W(s.no).curve[mWd], borderColor:css(s.c), backgroundColor:css(s.c), borderWidth:2, pointRadius:3, stepped:false}));
+  if (!mCurveChart){
+    const o = baseOpts(); o.interaction = {mode:"index", intersect:false}; o.scales.y.title = {display:true, text:"平均可借車數（台）"};
+    o.plugins.tooltip = {callbacks:{label:it => `${it.dataset.label}：${it.parsed.y ?? "—"} 台`}};
+    mCurveChart = new Chart(document.getElementById("mCurve"), {type:"line", data:{labels, datasets:cds}, options:o});
+  } else { mCurveChart.data.datasets = cds; mCurveChart.update(); }
+  // 統計表
+  const v = x => x == null ? "—" : x;
+  const sg = x => x == null ? "—" : (x > 0 ? "+" : "") + x;
+  const rows = W(mSt).by_weekday.map(r => r.n_days ? `<tr><td class="l">${WDS[r.wd]}</td><td>${r.n_days}</td><td><b>${r.mean}</b></td><td>${r.median}</td><td>${r.min}</td><td>${r.max}</td><td>${v(r.start_mean)}</td><td>${v(r.end_mean)}</td><td>${sg(r.net_mean)}</td><td>${r.days_full_ok} / ${r.n_days}</td><td>${r.empty_pct}%</td><td class="k-borrow">${r.borrow_mean}</td><td class="k-return">${r.return_mean}</td></tr>`
+      : `<tr><td class="l">${WDS[r.wd]}</td><td>0</td><td colspan="11" class="l note">還沒有資料</td></tr>`).join("");
+  document.getElementById("mTable").innerHTML = `<tr><th class="l">星期</th><th>天數</th><th>平均（台）</th><th>中位數</th><th>最少</th><th>最多</th><th>7:20 平均</th><th>7:35 平均</th><th>平均變化</th><th>都有車的天數</th><th>空站時間占比</th><th>平均借出（台）</th><th>平均還入（台）</th></tr>${rows}`;
+  const days = W(mSt).days.slice().reverse();
+  document.getElementById("mDays").innerHTML = `<tr><th class="l">日期</th><th>7:20</th><th>7:35</th><th>變化</th><th>平均</th><th>最少</th><th>最多</th><th>沒車的分鐘</th><th>借出</th><th>還入</th></tr>` +
+    (days.length ? days.map(d => `<tr><td class="l">${d.day}（${WD[d.wd]}）${d.holiday?' <span class="tag">國定假日</span>':""}</td><td>${v(d.start)}</td><td>${v(d.end)}</td><td>${d.start!=null&&d.end!=null?sg(d.end-d.start):"—"}</td><td>${d.mean}</td><td>${d.min}</td><td>${d.max}</td><td>${d.empty_min}</td><td class="k-borrow">${d.borrow}</td><td class="k-return">${d.return}</td></tr>`).join("")
+      : `<tr><td class="l" colspan="10">還沒有資料。</td></tr>`);
+}
 /* ---------- 載入歷史 ---------- */
 async function loadHistory(){
   const q = "?v=" + Math.floor(Date.now() / 60e3);
@@ -455,9 +522,10 @@ async function loadHistory(){
     document.getElementById("gen").textContent = s.generated;
     renderProgress();
     document.getElementById("dl").innerHTML = idx.slice().reverse().map(d => `<a href="data/records/${d}.csv">${d}</a>`).join("、");
-    renderTotals(); renderTrend(); renderHourly(); renderHeat(); renderEmpty(); renderDispatch(); renderDaily(); renderEvents();
+    renderMorning(); renderTotals(); renderTrend(); renderHourly(); renderHeat(); renderEmpty(); renderDispatch(); renderDaily(); renderEvents();
   }catch(err){ console.error(err); }
 }
+stationButtons("mStBtns", mSt, s => { mSt = s; renderMorning(); });
 stationButtons("heatBtns", heatSt, s => { heatSt = s; renderHeat(); });
 stationButtons("dailyBtns", dailySt, s => { dailySt = s; renderDaily(); });
 loadHistory().then(pollLive);
