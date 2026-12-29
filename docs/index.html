@@ -175,7 +175,7 @@ a{color:var(--s1)}
 
 <section class="card">
   <h2>逐筆變化紀錄</h2>
-  <p class="lead">每次可借車數有變動就是一列，最新的在最上面。大部分列來自記錄電腦，每 10 分鐘補上一次。標「即時」的列是你打開這頁之後、還沒補上的變化，由你的瀏覽器自己讀到；兩種列的算法一樣，準確度也一樣。只有空位變、可借車數沒變（例如車位故障停用）時，不會出現一列。「跨資料缺口」是指前後兩筆讀數之間有超過 10 分鐘沒有資料，中間怎麼變化不清楚，所以不算借出或還入。</p>
+  <p class="lead">每次可借車數有變動就是一列，最新的在最上面。大部分列來自記錄電腦，每 10 分鐘補上一次。標「即時」的列是你打開這頁之後、還沒補上的變化，由你的瀏覽器自己讀到；兩種列的算法一樣，準確度也一樣。只有空位變、可借車數沒變（例如車位故障停用）時，不會出現一列。「跨資料缺口」是指前後兩筆讀數之間有超過 10 分鐘沒有資料，中間怎麼變化不清楚，所以不算借出或還入。「距上次變化多久」是同一站前一次車數變動到這一次變動隔了多久，不分借出、還入或調度；用上面的選單篩選種類時，這個數字不會變。如果中間有資料缺口，就寫「不明」。「即時」列如果寫「待補上」，表示你打開這頁之前幾分鐘的變化還沒補上，補上後就會顯示。</p>
   <div class="controls">
     <select id="evStation"><option value="">全部站</option></select>
     <select id="evKind"><option value="">全部種類</option><option value="borrow">借出</option><option value="return">還入</option><option value="dispatch">疑似調度</option><option value="gap">跨資料缺口</option></select>
@@ -220,7 +220,7 @@ const ST = [
 const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
 const KIND = {borrow:"借出", return:"還入", dispatch:"疑似調度", gap:"跨資料缺口"};
 const WD = "一二三四五六日";
-let SUM = null, EV = [], LIVE_EV = [], LIVE = {}, trendChart = null, trendHours = 24, dayKind = "workday", heatSt = ST[0].no, dailySt = ST[0].no, evShown = 150;
+let SUM = null, EV = [], LIVE_EV = [], LIVE = {}, LIVE_START = {}, trendChart = null, trendHours = 24, dayKind = "workday", heatSt = ST[0].no, dailySt = ST[0].no, evShown = 150;
 const liveSeries = {};
 const sname = no => (ST.find(s => s.no === no) || {}).short || no;
 const toMs = s => new Date(s.replace(" ", "T") + (s.length === 16 ? ":00" : "") + "+08:00").getTime();
@@ -251,6 +251,7 @@ async function pollLive(){
         LIVE_EV.push({t:t.slice(0,16), prev:(prev.time||"").slice(0,16), s:s.no, from:prev.available_spaces, to:x.available_spaces, d:dd,
           k: Math.abs(dd) >= thr ? "dispatch" : (dd > 0 ? "return" : "borrow"), live:true});
       }
+      LIVE_START[s.no] ||= toMs(t.slice(0,16));
       LIVE[s.no] = x;
       (liveSeries[s.no] ||= []).push({x: toMs(t.slice(0,16)), y: x.available_spaces});
     }
@@ -433,16 +434,31 @@ function renderDaily(){
 }
 
 /* ---------- 逐筆 ---------- */
+const fmtDur = m => m < 1 ? "不到 1 分鐘" : m < 60 ? `${m} 分鐘` : `${Math.floor(m/60)} 小時${m%60 ? ` ${m%60} 分鐘` : ""}`;
+// 同一站、不分種類，和前一次車數變化相隔多久。要在篩選之前算。
+function addSince(all){
+  const last = {};
+  for (const e of all.slice().sort((a, b) => a.t < b.t ? -1 : a.t > b.t ? 1 : 0)){
+    const p = last[e.s]; last[e.s] = e;
+    if (!p){ e.since = "第一筆"; continue; }
+    const gaps = (SUM?.stations.find(o => o.no === e.s) || {}).gaps || [];
+    if (e.k === "gap" || gaps.some(g => g[0] < e.t && g[1] > p.t)){ e.since = "不明（有缺口）"; continue; }
+    // 統計檔的最後時間到開啟網頁之間的變化還沒補上，先不算
+    if (e.live && !p.live && (!SUM || toMs(SUM.generated.slice(0,16)) < LIVE_START[e.s])){ e.since = "待補上"; continue; }
+    e.since = fmtDur(Math.round((toMs(e.t) - toMs(p.t)) / 60e3));
+  }
+}
 function renderEvents(){
   const fs = document.getElementById("evStation").value, fk = document.getElementById("evKind").value;
   const seen = new Set(EV.map(e => e.s + e.t));
   let all = EV.concat(LIVE_EV.filter(e => !seen.has(e.s + e.t)));
+  addSince(all);
   all = all.filter(e => (!fs || e.s === fs) && (!fk || e.k === fk)).sort((a, b) => a.t < b.t ? 1 : -1);
   document.getElementById("evCount").textContent = `共 ${all.length} 筆`;
   document.getElementById("evMore").style.display = all.length > evShown ? "" : "none";
   const cls = {borrow:"k-borrow", return:"k-return"};
-  document.getElementById("events").innerHTML = `<tr><th class="l">時間</th><th class="l">站</th><th>前</th><th>後</th><th>變動</th><th class="l">種類</th><th class="l">上一筆時間</th></tr>` +
-    (all.length ? all.slice(0, evShown).map(e => `<tr><td class="l">${e.t}</td><td class="l">${sname(e.s)}</td><td>${e.from}</td><td>${e.to}</td><td class="${cls[e.k]||""}">${e.d>0?"+":""}${e.d}</td><td class="l">${KIND[e.k]}${e.live?' <span class="tag">即時</span>':""}</td><td class="l note">${e.prev}</td></tr>`).join("")
+  document.getElementById("events").innerHTML = `<tr><th class="l">時間</th><th class="l">站</th><th>前</th><th>後</th><th>變動</th><th class="l">種類</th><th class="l">距上次變化多久</th></tr>` +
+    (all.length ? all.slice(0, evShown).map(e => `<tr><td class="l">${e.t}</td><td class="l">${sname(e.s)}</td><td>${e.from}</td><td>${e.to}</td><td class="${cls[e.k]||""}">${e.d>0?"+":""}${e.d}</td><td class="l">${KIND[e.k]}${e.live?' <span class="tag">即時</span>':""}</td><td class="l note">${e.since}</td></tr>`).join("")
       : `<tr><td class="l" colspan="7">還沒有變動。</td></tr>`);
 }
 document.getElementById("evStation").innerHTML += ST.map(s => `<option value="${s.no}">${s.short}</option>`).join("");
